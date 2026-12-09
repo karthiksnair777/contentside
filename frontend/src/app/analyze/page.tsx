@@ -147,7 +147,14 @@ export default function NewAnalysisPage() {
       }
       router.push(`/analyses/${data.id}`);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      if (msg === "Failed to fetch" || msg.toLowerCase().includes("networkerror")) {
+        setError(
+          `Cannot reach backend API at ${API_BASE_URL}. Deploy backend/ (e.g., on Render using render.yaml) and set NEXT_PUBLIC_API_URL in your Vercel environment variables.`
+        );
+      } else {
+        setError(msg);
+      }
       setSubmitting(false);
     }
   };

@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: contentside-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_ANALYSIS_MODEL
+        value: gemini-3.5-flash
+      - key: GEMINI_TRANSCRIPTION_MODEL
+        value: gemini-3.5-flash
+      - key: CORS_ORIGINS
+        value: http://localhost:3000,https://contentside.vercel.app
+      - key: MAX_UPLOAD_MB
+        value: 100
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

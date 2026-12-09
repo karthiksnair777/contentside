@@ -36,3 +36,11 @@ npm run dev
 ```
 
 Open `http://localhost:3000`.
+
+## Deploying to Production (Vercel + Render)
+1. **Backend (Render / Railway / Docker)**:
+   - Deploy `backend/` using the included [render.yaml](render.yaml) or [backend/Dockerfile](backend/Dockerfile).
+   - Set `GEMINI_API_KEY` (or `OPENAI_API_KEY` with `AI_PROVIDER=openai`) and `CORS_ORIGINS=https://contentside.vercel.app,http://localhost:3000`.
+2. **Frontend (Vercel)**:
+   - Set Root Directory to `frontend`.
+   - Add environment variable `NEXT_PUBLIC_API_URL=https://<your-deployed-backend-url>` and redeploy.
