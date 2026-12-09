@@ -3,44 +3,45 @@
 **Contentside** analyzes Instagram Reels, static posts, carousels, scripts, and captions across 14 marketing, creative, editing, and conversion modules, clearly separating observed evidence from AI inferences.
 
 ## Architecture & Stack
-- **Frontend**: Next.js (App Router), TypeScript, Tailwind CSS, Lucide icons (`frontend/`)
-- **Backend**: Python FastAPI, FFmpeg (`imageio-ffmpeg`), OpenCV (`backend/`)
-- **AI Engine**: Configurable via `AI_PROVIDER` (`gemini` via `google-genai` or `openai` via `openai` SDK) with structured JSON outputs and audio transcription
-- **Database & Storage**: Supabase schema in [docs/DATABASE_SCHEMA.sql](docs/DATABASE_SCHEMA.sql) with automatic local JSON/file fallback when Supabase credentials are unset
+- **Frontend & API Layer**: Next.js (App Router), TypeScript, Tailwind CSS, Lucide icons (`frontend/`)
+- **Backend-as-a-Service**: **InsForge** (`@insforge/sdk`) — PostgreSQL database, S3-compatible media storage (`contentside-media`), and RLS ([docs/INSFORGE_SCHEMA.sql](docs/INSFORGE_SCHEMA.sql))
+- **AI Engine**: Gemini API (`@google/genai`, `gemini-3.5-flash`) with native multimodal video/audio/image inspection, timestamped transcription, and structured JSON outputs
+- **Optional Python Worker (`backend/`)**: FastAPI + FFmpeg + OpenCV microservice for local/Docker frame & RMS extraction
 
 ## Documentation
 - [Product Requirements](docs/PRD.md)
 - [System Architecture](docs/ARCHITECTURE.md)
-- [Database Schema](docs/DATABASE_SCHEMA.sql)
+- [InsForge PostgreSQL Schema](docs/INSFORGE_SCHEMA.sql)
 - [Implementation Plan](docs/IMPLEMENTATION_PLAN.md)
 
-## Quick Start
+## Quick Start (InsForge + Vercel)
 
-### 1. Backend (`backend/`)
+### 1. Provision InsForge Backend
 ```bash
-cd backend
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env
-# Set AI_PROVIDER and your GEMINI_API_KEY (or OPENAI_API_KEY) in backend/.env
-uvicorn main:app --host 127.0.0.1 --port 8000 --reload
+insforge login
+insforge create --name contentside   # or `insforge link`
+insforge db import docs/INSFORGE_SCHEMA.sql
+insforge storage create-bucket contentside-media --public
+insforge metadata                    # copy your baseUrl, apiKey, and anonKey
 ```
 
-### 2. Frontend (`frontend/`)
+### 2. Run Frontend Locally
 ```bash
 cd frontend
 npm install
 cp .env.example .env.local
+# Fill INSFORGE_BASE_URL, INSFORGE_API_KEY, INSFORGE_ANON_KEY,
+# NEXT_PUBLIC_INSFORGE_URL, NEXT_PUBLIC_INSFORGE_ANON_KEY, and GEMINI_API_KEY
 npm run dev
 ```
 
-Open `http://localhost:3000`.
-
-## Deploying to Production (Vercel + Render)
-1. **Backend (Render / Railway / Docker)**:
-   - Deploy `backend/` using the included [render.yaml](render.yaml) or [backend/Dockerfile](backend/Dockerfile).
-   - Set `GEMINI_API_KEY` (or `OPENAI_API_KEY` with `AI_PROVIDER=openai`) and `CORS_ORIGINS=https://contentside.vercel.app,http://localhost:3000`.
-2. **Frontend (Vercel)**:
-   - Set Root Directory to `frontend`.
-   - Add environment variable `NEXT_PUBLIC_API_URL=https://<your-deployed-backend-url>` and redeploy.
+### 3. Deploy on Vercel (`frontend/` root directory)
+Add these Environment Variables in **Vercel Project Settings**:
+- `INSFORGE_BASE_URL`
+- `INSFORGE_API_KEY`
+- `INSFORGE_ANON_KEY`
+- `INSFORGE_STORAGE_BUCKET=contentside-media`
+- `NEXT_PUBLIC_INSFORGE_URL`
+- `NEXT_PUBLIC_INSFORGE_ANON_KEY`
+- `GEMINI_API_KEY`
+- `GEMINI_ANALYSIS_MODEL=gemini-3.5-flash`

@@ -49,6 +49,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     provider: string;
     model: string;
     ready: boolean;
+    backendMode: string;
   } | null>(null);
 
   useEffect(() => {
@@ -62,6 +63,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           provider: c.ai_provider,
           model: c.analysis_model,
           ready: c.api_configured,
+          backendMode: c.backend_mode,
         })
       )
       .catch(() => setEngineInfo(null));
@@ -151,7 +153,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </span>
             </div>
             <div className="font-mono text-zinc-600 dark:text-zinc-300 truncate mt-0.5">
-              {engineInfo.model}
+              {engineInfo.model} · {engineInfo.backendMode}
             </div>
           </div>
         )}

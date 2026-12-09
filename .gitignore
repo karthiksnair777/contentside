@@ -15,6 +15,7 @@ frontend/node_modules/
 frontend/.next/
 frontend/out/
 frontend/next-env.d.ts
+frontend/.contentside-data/
 *.tsbuildinfo
 
 # OS / Logs

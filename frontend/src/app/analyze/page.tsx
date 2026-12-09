@@ -11,13 +11,13 @@ import {
   Loader2,
   UploadCloud,
 } from "lucide-react";
-import { API_BASE_URL, BrandProfile, fetchBrands } from "@/lib/api";
+import { API_BASE_URL, BrandProfile, fetchBrands, uploadMediaFile } from "@/lib/api";
 
 type ContentType = "reel" | "static_post" | "carousel" | "script" | "caption";
 
 const PROCESSING_STEPS = [
-  "Validating upload & storing media securely",
-  "Extracting opening 3s frames, scene transitions & audio metrics",
+  "Uploading media directly to InsForge storage",
+  "Loading video/audio into Gemini multimodal engine",
   "Transcribing speech across supported languages",
   "Auditing all 14 content modules & generating hooks, CTAs & script",
 ];
@@ -89,37 +89,46 @@ export default function NewAnalysisPage() {
         if (!videoFile) {
           throw new Error("Please select a video file (.mp4, .mov, .webm).");
         }
-        const formData = new FormData();
-        formData.append("file", videoFile);
-        formData.append("title", title || videoFile.name);
-        formData.append("brand_name", brandName);
-        formData.append("industry", industry);
-        formData.append("target_audience", targetAudience);
-        formData.append("content_objective", contentObjective);
-        formData.append("language", language);
-
+        const uploaded = await uploadMediaFile(videoFile);
         res = await fetch(`${API_BASE_URL}/api/analyses/reel`, {
           method: "POST",
-          body: formData,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            media_url: uploaded.media_url,
+            media_key: uploaded.media_key,
+            mime_type: uploaded.mime_type,
+            title: title || videoFile.name,
+            brand_name: brandName,
+            industry,
+            target_audience: targetAudience,
+            content_objective: contentObjective,
+            language,
+          }),
         });
       } else if (contentType === "static_post" || contentType === "carousel") {
         if (imageFiles.length === 0) {
           throw new Error("Please select at least one image (.jpg, .png, .webp).");
         }
-        const formData = new FormData();
-        imageFiles.forEach((img) => formData.append("files", img));
-        formData.append("content_type", contentType);
-        formData.append("title", title || imageFiles[0].name);
-        formData.append("brand_name", brandName);
-        formData.append("industry", industry);
-        formData.append("target_audience", targetAudience);
-        formData.append("content_objective", contentObjective);
-        formData.append("language", language);
-        formData.append("caption_text", captionNotes);
+        const media_items = [];
+        for (const img of imageFiles) {
+          const uploaded = await uploadMediaFile(img);
+          media_items.push(uploaded);
+        }
 
         res = await fetch(`${API_BASE_URL}/api/analyses/images`, {
           method: "POST",
-          body: formData,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content_type: contentType,
+            media_items,
+            title: title || imageFiles[0].name,
+            brand_name: brandName,
+            industry,
+            target_audience: targetAudience,
+            content_objective: contentObjective,
+            language,
+            caption_text: captionNotes,
+          }),
         });
       } else {
         if (!textContent.trim()) {
@@ -148,13 +157,7 @@ export default function NewAnalysisPage() {
       router.push(`/analyses/${data.id}`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
-      if (msg === "Failed to fetch" || msg.toLowerCase().includes("networkerror")) {
-        setError(
-          `Cannot reach backend API at ${API_BASE_URL}. Deploy backend/ (e.g., on Render using render.yaml) and set NEXT_PUBLIC_API_URL in your Vercel environment variables.`
-        );
-      } else {
-        setError(msg);
-      }
+      setError(msg);
       setSubmitting(false);
     }
   };
